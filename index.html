@@ -6,7 +6,7 @@
   <title>Wakameli Kabole Fredrick | Python, C++ & Data Analytics</title>
   <style>
     :root {
-      --bg: #0f172a;
+      --bg: #0f172a;f
       --card: #1e293b;
       --card-hover: #26354d;
       --text: #f8fafc;
@@ -362,7 +362,84 @@
       .hero h1 {
         font-size: 2.1rem;
       }
-    }
+    }.services-section {
+  max-width: 1000px;
+  margin: 3rem auto;
+  padding: 0 1.25rem;
+}
+
+.services-section h2 {
+  font-size: 1.75rem;
+  margin-bottom: 0.5rem;
+  color: var(--text);
+}
+
+.services-intro {
+  color: var(--muted);
+  margin-bottom: 2rem;
+}
+
+.services-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.5rem;
+}
+
+.service-card {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1.5rem;
+  background: var(--card);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: background 0.2s ease;
+}
+
+.service-card:hover {
+  background: var(--card-hover);
+}
+
+.service-card h3 {
+  margin-top: 0;
+  font-size: 1.2rem;
+  color: var(--text);
+}
+
+.service-card p {
+  color: var(--muted);
+  font-size: 0.95rem;
+  margin: 0.75rem 0;
+}
+
+.service-card ul {
+  padding-left: 1.2rem;
+  margin: 0.75rem 0 1.5rem;
+  color: var(--text);
+  font-size: 0.9rem;
+}
+
+.service-card li {
+  margin-bottom: 0.4rem;
+}
+
+.service-btn {
+  display: inline-block;
+  text-align: center;
+  background: var(--accent);
+  color: #0f172a;
+  text-decoration: none;
+  padding: 0.7rem 1rem;
+  border-radius: 6px;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.service-btn:hover {
+  background: var(--accent-dark);
+  color: var(--text);
+}
+
   </style>
 </head>
 <body>
@@ -604,7 +681,52 @@ const res = await fetch(`https://${host}/v6/latest/EUR`);
     refreshBtn.addEventListener('click', fetchRates);
     window.addEventListener('resize', () => drawChart(currentEurUsd));
     fetchRates();
-  </script>
+  </script><section id="services" class="services-section">
+  <h2>Web & Data Services</h2>
+  <p class="services-intro">Available for freelance web builds, API integrations, and custom data dashboards.</p>
+
+  <div class="services-grid">
+    <div class="service-card">
+      <div>
+        <h3>Personal & Business Portfolio Sites</h3>
+        <p>Fast, mobile-friendly websites hosted with zero monthly server fees—ideal for professionals, startups, and creatives.</p>
+        <ul>
+          <li>Custom responsive design</li>
+          <li>Google Search indexing setup</li>
+          <li>Contact & payment link integration</li>
+        </ul>
+      </div>
+      <a href="mailto:wakameli2023@https://gmail.com" class="service-btn">Request a Quote</a>
+    </div>
+
+    <div class="service-card">
+      <div>
+        <h3>Live API & Web Tool Integration</h3>
+        <p>Connect your website to real-time data feeds such as currency exchange rates, market prices, or automated forms.</p>
+        <ul>
+          <li>REST API fetching & live updates</li>
+          <li>Interactive calculators & trackers</li>
+          <li>Clean HTML/CSS/JS implementation</li>
+        </ul>
+      </div>
+      <a href="mailto:wakameli2023@https://gmail.com" class="service-btn">Request a Quote</a>
+    </div>
+
+    <div class="service-card">
+      <div>
+        <h3>Web-Embedded Data Dashboards</h3>
+        <p>Turn raw spreadsheets or business data into clean, interactive visual reports you can share online.</p>
+        <ul>
+          <li>Python data cleaning & analysis</li>
+          <li>Interactive charts & KPI cards</li>
+          <li>Mobile & social-ready exports</li>
+        </ul>
+      </div>
+      <a href="mailto:wakameli2023@https://gmail.com" class="service-btn">Request a Quote</a>
+    </div>
+  </div>
+</section>
+
 </body>
 </html>
     
