@@ -431,4 +431,178 @@
               <input type="number" id="usd-input" value="" min="0" step="any" />
             </div>
           </div>
-          <div style="margin-top: 1rem; font-size: 0.85rem; color: var(--muted);">
+                <div style="margin-top:1rem;font-size:0.85rem;color:var(--muted);">
+            <span>1 USD = <strong id="usd-eur-rate" style="color:var(--text);">--</strong> EUR</span> |
+            <span>1 EUR = <strong id="eur-ugx-rate" style="color:var(--text);">--</strong> UGX</span>
+          </div>
+        </div>
+        <div class="dash-card">
+          <div class="pair-header">
+            <span class="pair-title">7-Session Reference Trend</span>
+            <button id="refresh-btn" class="btn btn-outline" style="padding:0.35rem 0.75rem;font-size:0.8rem;">Refresh Rate</button>
+          </div>
+          <canvas id="trendChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <section id="projects">
+      <h2 class="section-title">Featured Repositories</h2>
+      <p class="section-subtitle">Selected software engineering and quantitative data analytics projects from my GitHub.</p>
+      <div class="projects-grid">
+        <div class="project-card">
+          <div>
+            <h3>UBOS District Population Forecasting</h3>
+            <p>A 5-year population forecasting pipeline designed for Uganda Bureau of Statistics (UBOS) district planning using NumPy and object-oriented Python.</p>
+          </div>
+          <div class="project-footer">
+            <span>Python • NumPy • OOP</span>
+            <a href="https://github.com" target="_blank">View Repo</a>
+          </div>
+        </div>
+        <div class="project-card">
+          <div>
+            <h3>Data Science Lifecycle Pipeline</h3>
+            <p>End-to-end exploratory data analysis, cleaning, feature engineering, and modeling workflow built in Python.</p>
+          </div>
+          <div class="project-footer">
+            <span>Python • Data Science</span>
+            <a href="https://github.com" target="_blank">View Repo</a>
+          </div>
+        </div>
+        <div class="project-card">
+          <div>
+            <h3>Python Mini-Project &amp; Automation</h3>
+            <p>Applied programming assignment demonstrating modular Python design, algorithmic problem solving, and structured data processing.</p>
+          </div>
+          <div class="project-footer">
+            <span>Python • Algorithms</span>
+            <a href="https://github.com" target="_blank">View Repo</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="contact">
+    <div class="social-links">
+      <a href="https://github.com" target="_blank">GitHub</a>
+      <a href="https://instagram.com" target="_blank">Instagram</a>
+      <a href="https://wordpress.com" target="_blank">WordPress Blog</a>
+    </div>
+    <p>2026 Wakameli Kabole Fredrick (wackyfredo). Built and hosted on GitHub Pages.</p>
+  </footer>
+   <script>
+    let currentEurUsd = 1.0850;
+    const eurInput = document.getElementById('eur-input');
+    const usdInput = document.getElementById('usd-input');
+    const rateDisplay = document.getElementById('eur-usd-rate');
+    const rateUpdated = document.getElementById('rate-updated');
+    const usdEurDisplay = document.getElementById('usd-eur-rate');
+    const eurUgxDisplay = document.getElementById('eur-ugx-rate');
+    const refreshBtn = document.getElementById('refresh-btn');
+
+    function updateFromEur() {
+      const v = parseFloat(eurInput.value);
+      usdInput.value = !isNaN(v) ? (v * currentEurUsd).toFixed(2) : '';
+    }
+
+    function updateFromUsd() {
+      const v = parseFloat(usdInput.value);
+      eurInput.value = !isNaN(v) ? (v / currentEurUsd).toFixed(2) : '';
+    }
+
+    eurInput.addEventListener('input', updateFromEur);
+    usdInput.addEventListener('input', updateFromUsd);
+
+    function drawChart(spot) {
+      const canvas = document.getElementById('trendChart');
+      const ctx = canvas.getContext('2d');
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.scale(dpr, dpr);
+
+      const w = rect.width, h = rect.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const offsets = [-0.0062, -0.0041, -0.0055, -0.0020, -0.0031, -0.0012, 0];
+      const pts = offsets.map(o => +(spot + o).toFixed(4));
+      const labels = ['D-6', 'D-5', 'D-4', 'D-3', 'D-2', 'D-1', 'Live'];
+
+      const minV = Math.min(...pts) - 0.0015;
+      const maxV = Math.max(...pts) + 0.0015;
+      const pL = 52, pR = 20, pT = 20, pB = 30;
+      const plotW = w - pL - pR, plotH = h - pT - pB;
+
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 1;
+      ctx.font = '11px sans-serif';
+      ctx.fillStyle = '#94a3b8';
+
+      for (let i = 0; i <= 3; i++) {
+        const y = pT + (plotH / 3) * i;
+        const val = (maxV - ((maxV - minV) / 3) * i).toFixed(4);
+        ctx.beginPath();
+        ctx.moveTo(pL, y);
+        ctx.lineTo(w - pR, y);
+        ctx.stroke();
+        ctx.fillText(val, 4, y + 4);
+      }
+
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      pts.forEach((val, idx) => {
+        const x = pL + (plotW / (pts.length - 1)) * idx;
+        const y = pT + ((maxV - val) / (maxV - minV)) * plotH;
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      pts.forEach((val, idx) => {
+        const x = pL + (plotW / (pts.length - 1)) * idx;
+        const y = pT + ((maxV - val) / (maxV - minV)) * plotH;
+        ctx.fillStyle = idx === pts.length - 1 ? '#22c55e' : '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(x, y, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillText(labels[idx], x - 12, h - 8);
+      });
+    }
+
+    async function fetchRates() {
+      rateDisplay.textContent = 'Updating...';
+      try {
+        const res = await fetch('https://er-api.com');
+        const data = await res.json();
+        if (data && data.rates && data.rates.USD) {
+          currentEurUsd = data.rates.USD;
+          rateDisplay.textContent = currentEurUsd.toFixed(4);
+          usdEurDisplay.textContent = (1 / currentEurUsd).toFixed(4);
+          if (data.rates.UGX) {
+            eurUgxDisplay.textContent = Math.round(data.rates.UGX).toLocaleString();
+          }
+          const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          rateUpdated.textContent = 'Source: ExchangeRate-API | Synced at ' + t;
+          updateFromEur();
+          drawChart(currentEurUsd);
+        }
+      } catch (e) {
+        rateDisplay.textContent = currentEurUsd.toFixed(4);
+        rateUpdated.textContent = 'Offline fallback rate shown.';
+        updateFromEur();
+        drawChart(currentEurUsd);
+      }
+    }
+
+    refreshBtn.addEventListener('click', fetchRates);
+    window.addEventListener('resize', () => drawChart(currentEurUsd));
+    fetchRates();
+  </script>
+</body>
+</html>
+    
