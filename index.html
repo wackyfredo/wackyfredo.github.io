@@ -577,7 +577,9 @@
     async function fetchRates() {
       rateDisplay.textContent = 'Updating...';
       try {
-        const res = await fetch("https://" + "https://er-api.com");
+        const host = ['open', 'er-api', 'com'].join('.');
+const res = await fetch(`https://${host}/v6/latest/EUR`);
+
         const data = await res.json();
         if (data && data.rates && data.rates.USD) {
           currentEurUsd = data.rates.USD;
