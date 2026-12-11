@@ -702,20 +702,21 @@
         ctx.fillText(labels[idx], x - 12, h - 8);
       });
     }
-
     async function fetchRates() {
       rateDisplay.textContent = 'Updating...';
       try {
-        const host = ['open', 'er-api', 'com'].join('.');
-const res = await fetch(`https://${host}/v6/latest/EUR`);
+        const res = await fetch('./rates.json', { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
 
         const data = await res.json();
-        if (data && data.rates && data.rates.USD) {
-          currentEurUsd = data.rates.USD;
+        const rates = data.conversion_rates || data.rates;
+
+        if (rates && rates.USD) {
+          currentEurUsd = rates.USD;
           rateDisplay.textContent = currentEurUsd.toFixed(4);
           usdEurDisplay.textContent = (1 / currentEurUsd).toFixed(4);
-          if (data.rates.UGX) {
-            eurUgxDisplay.textContent = Math.round(data.rates.UGX).toLocaleString();
+          if (rates.UGX) {
+            eurUgxDisplay.textContent = Math.round(rates.UGX).toLocaleString();
           }
           const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
           rateUpdated.textContent = 'Source: ExchangeRate-API | Synced at ' + t;
@@ -729,6 +730,8 @@ const res = await fetch(`https://${host}/v6/latest/EUR`);
         drawChart(currentEurUsd);
       }
     }
+
+   
 
     refreshBtn.addEventListener('click', fetchRates);
     window.addEventListener('resize', () => drawChart(currentEurUsd));
