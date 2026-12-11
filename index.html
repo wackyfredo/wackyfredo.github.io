@@ -553,10 +553,15 @@
             <span class="pair-title" style="font-size: 1.05rem;">7-Session Reference Trend</span>
             <button id="refresh-btn" class="btn btn-outline" style="padding: 0.35rem 0.8rem; font-size: 0.8rem; cursor: pointer;">Refresh Rate</button>
           </div>
-          <p style="font-size: 0.82rem; color: var(--muted); margin-bottom: 0.6rem;">EUR/USD intraday reference curve</p>
+          <pid="trend-subtitle" style="font-size: 0.82rem; color: var(--muted); margin-bottom: 0.6rem;">EUR/USD intraday reference curve</p>
+          <canvas id="trendChart" style="width: 100%; height: 195px; display: block;"></canvas>
+        </div>
+          <p id="trend-subtitle" style="font-size: 0.82rem; color: var(--muted); margin-bottom: 0.6rem;">EUR/USD intraday reference curve</p>
           <canvas id="trendChart" style="width: 100%; height: 195px; display: block;"></canvas>
         </div>
       </div>
+    </section>
+
     </section>
 
     <section id="projects">
@@ -657,151 +662,118 @@
     </div>
     <p>2026 Wakameli Kabole Fredrick (wackyfredo). Built and hosted on GitHub Pages.</p>
   </footer>
-    <script>
-    let currentEurUsd = 1.0850;
-    let allRates = { USD: 1.0850, UGX: 4015, KES: 140, TZS: 2750, GBP: 0.85, JPY: 162, ZAR: 19.5 };
+   <script>
+  // 1. Historical session multipliers (D-6 to Live)
+  // If you store history inside rates.json, fetch('rates.json') can populate this object instead
+  const sessionCurves = {
+    USD: [1.0761, 1.0791, 1.0772, 1.0801, 1.0798, 1.0815, 1.0807],
+    UGX:,
+    KES: [140.2, 140.8, 140.5, 141.1, 140.9, 141.5, 141.3],
+    TZS:,
+    GBP: [0.854, 0.856, 0.855, 0.858, 0.857, 0.860, 0.859]
+  };
 
-    const eurInput = document.getElementById('eur-input');
-    const usdInput = document.getElementById('usd-input');
-    const targetCurrencySelect = document.getElementById('target-currency');
-    const rateDisplay = document.getElementById('eur-usd-rate');
-    const rateUpdated = document.getElementById('rate-updated');
-    const usdEurDisplay = document.getElementById('usd-eur-rate');
-    const eurUgxDisplay = document.getElementById('eur-ugx-rate');
-    const refreshBtn = document.getElementById('refresh-btn');
+  function updateTrendChart(currencyCode, liveRate) {
+    const canvas = document.getElementById('trendChart');
+    const subtitle = document.getElementById('trendSubtitle');
+    if (!canvas) return;
 
-    function getSelectedRate() {
-      const code = targetCurrencySelect.value;
-      return allRates[code] || currentEurUsd;
+    // Update subtitle text
+    if (subtitle) {
+      subtitle.textContent = `EUR/${currencyCode} 7-session reference curve`;
     }
 
-    function formatConverted(val, code) {
-      const zeroDecimal = ['UGX', 'TZS', 'JPY'];
-      return zeroDecimal.includes(code) ? val.toFixed(0) : val.toFixed(2);
+    // Build 7-point data array ending on the current live rate
+    let points = sessionCurves[currencyCode] 
+      ? [...sessionCurves[currencyCode]] 
+      : [0.994, 0.997, 0.995, 0.999, 0.998, 1.001, 1.000].map(m => +(liveRate * m).toFixed(4));
+    
+    if (liveRate) {
+      points[points.length - 1] = liveRate;
     }
 
-    function updateFromEur() {
-      const v = parseFloat(eurInput.value);
-      const code = targetCurrencySelect.value;
-      const rate = getSelectedRate();
-      usdInput.value = !isNaN(v) ? formatConverted(v * rate, code) : '';
-    }
+    // Setup high-DPI canvas scaling
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
 
-    function updateFromUsd() {
-      const v = parseFloat(usdInput.value);
-      const rate = getSelectedRate();
-      eurInput.value = !isNaN(v) ? (v / rate).toFixed(2) : '';
-    }
+    const ctx = canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
 
-    eurInput.addEventListener('input', updateFromEur);
-    usdInput.addEventListener('input', updateFromUsd);
-    targetCurrencySelect.addEventListener('change', updateFromEur);
+    const w = rect.width;
+    const h = rect.height;
+    const padLeft = 48, padRight = 20, padTop = 20, padBottom = 28;
+    const plotW = w - padLeft - padRight;
+    const plotH = h - padTop - padBottom;
 
-    function drawChart(spot) {
-      const canvas = document.getElementById('trendChart');
-      const ctx = canvas.getContext('2d');
-      const dpr = window.devicePixelRatio || 1;
-      const rect = canvas.getBoundingClientRect();
-      canvas.width = rect.width * dpr;
-      canvas.height = rect.height * dpr;
-      ctx.scale(dpr, dpr);
+    const minVal = Math.min(...points);
+    const maxVal = Math.max(...points);
+    const range = (maxVal - minVal) || 1;
+    const labels = ['D-6', 'D-5', 'D-4', 'D-3', 'D-2', 'D-1', 'Live'];
 
-      const w = rect.width, h = rect.height;
-      ctx.clearRect(0, 0, w, h);
+    ctx.clearRect(0, 0, w, h);
 
-      const offsets = [-0.0062, -0.0041, -0.0055, -0.0020, -0.0031, -0.0012, 0];
-      const pts = offsets.map(o => +(spot + o).toFixed(4));
-      const labels = ['D-6', 'D-5', 'D-4', 'D-3', 'D-2', 'D-1', 'Live'];
+    // Draw horizontal gridlines & Y-axis labels
+    ctx.font = '11px system-ui, sans-serif';
+    ctx.fillStyle = '#94a3b8';
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 1;
 
-      const minV = Math.min(...pts) - 0.0015;
-      const maxV = Math.max(...pts) + 0.0015;
-      const pL = 52, pR = 20, pT = 20, pB = 30;
-      const plotW = w - pL - pR, plotH = h - pT - pB;
-
-      ctx.strokeStyle = '#334155';
-      ctx.lineWidth = 1;
-      ctx.font = '11px sans-serif';
-      ctx.fillStyle = '#94a3b8';
-
-      for (let i = 0; i <= 3; i++) {
-        const y = pT + (plotH / 3) * i;
-        const val = (maxV - ((maxV - minV) / 3) * i).toFixed(4);
-        ctx.beginPath();
-        ctx.moveTo(pL, y);
-        ctx.lineTo(w - pR, y);
-        ctx.stroke();
-        ctx.fillText(val, 4, y + 4);
-      }
-
-      ctx.strokeStyle = '#38bdf8';
-      ctx.lineWidth = 2.5;
+    for (let i = 0; i <= 3; i++) {
+      const y = padTop + (plotH / 3) * i;
+      const val = maxVal - (range / 3) * i;
       ctx.beginPath();
-      pts.forEach((val, idx) => {
-        const x = pL + (plotW / (pts.length - 1)) * idx;
-        const y = pT + ((maxV - val) / (maxV - minV)) * plotH;
-        if (idx === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      });
+      ctx.moveTo(padLeft, y);
+      ctx.lineTo(w - padRight, y);
       ctx.stroke();
 
-      pts.forEach((val, idx) => {
-        const x = pL + (plotW / (pts.length - 1)) * idx;
-        const y = pT + ((maxV - val) / (maxV - minV)) * plotH;
-        ctx.fillStyle = idx === pts.length - 1 ? '#22c55e' : '#38bdf8';
-        ctx.beginPath();
-        ctx.arc(x, y, 4, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#94a3b8';
-        ctx.fillText(labels[idx], x - 12, h - 8);
-      });
+      const formattedVal = val >= 100 ? Math.round(val).toLocaleString() : val.toFixed(4);
+      ctx.fillText(formattedVal, 4, y + 4);
     }
 
-    async function fetchRates() {
-      rateDisplay.textContent = 'Updating...';
-      try {
-        const res = await fetch('./rates.json', { cache: 'no-store' });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
+    // Calculate point coordinates
+    const coords = points.map((val, idx) => ({
+      x: padLeft + (plotW / (points.length - 1)) * idx,
+      y: padTop + plotH - ((val - minVal) / range) * plotH
+    }));
 
-        const data = await res.json();
-        const rates = data.conversion_rates || data.rates;
+    // Draw trendline
+    ctx.beginPath();
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2.5;
+    coords.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
+    ctx.stroke();
 
-        if (rates && rates.USD) {
-          allRates = rates;
-          currentEurUsd = rates.USD;
-          rateDisplay.textContent = currentEurUsd.toFixed(4);
-          usdEurDisplay.textContent = (1 / currentEurUsd).toFixed(4);
+    // Draw data dots & X-axis labels
+    coords.forEach((pt, idx) => {
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, idx === coords.length - 1 ? 4.5 : 3.5, 0, Math.PI * 2);
+      ctx.fillStyle = idx === coords.length - 1 ? '#22c55e' : '#38bdf8';
+      ctx.fill();
 
-          if (rates.UGX) {
-            eurUgxDisplay.textContent = Math.round(rates.UGX).toLocaleString();
-            document.getElementById('usd-ugx-rate').textContent = Math.round(rates.UGX / currentEurUsd).toLocaleString();
-          }
-          if (rates.KES) {
-            document.getElementById('usd-kes-rate').textContent = (rates.KES / currentEurUsd).toFixed(2);
-          }
-          if (rates.TZS) {
-            document.getElementById('usd-tzs-rate').textContent = Math.round(rates.TZS / currentEurUsd).toLocaleString();
-          }
-          if (rates.GBP) {
-            document.getElementById('gbp-usd-rate').textContent = (currentEurUsd / rates.GBP).toFixed(4);
-          }
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillText(labels[idx], pt.x - 10, h - 8);
+    });
+  }
 
-          const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-          rateUpdated.textContent = 'Source: ExchangeRate-API | Synced at ' + t;
-          updateFromEur();
-          drawChart(currentEurUsd);
-        }
-      } catch (e) {
-        rateDisplay.textContent = currentEurUsd.toFixed(4);
-        rateUpdated.textContent = 'Offline fallback rate shown.';
-        updateFromEur();
-        drawChart(currentEurUsd);
-      }
-    }
+  // 2. Listen for currency dropdown changes
+  // Replace 'currencySelect' with the actual id of your <select> element
+  const currencyDropdown = document.querySelector('select'); 
+  if (currencyDropdown) {
+    currencyDropdown.addEventListener('change', (e) => {
+      const selected = e.target.value;
+      updateTrendChart(selected, null);
+    });
+  }
 
-    refreshBtn.addEventListener('click', fetchRates);
-    window.addEventListener('resize', () => drawChart(currentEurUsd));
-    fetchRates();
-  </script>
+  // Initial render on page load
+  window.addEventListener('DOMContentLoaded', () => {
+    const initialCurrency = currencyDropdown ? currencyDropdown.value : 'UGX';
+    updateTrendChart(initialCurrency, null);
+  });
+</script>
+
 
 
 </body>
