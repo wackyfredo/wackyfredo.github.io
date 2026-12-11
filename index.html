@@ -952,6 +952,8 @@
    <script>
     let currentEurUsd = 1.0850;
     let allRates = { USD: 1.0850, UGX: 4015, KES: 140, TZS: 2750, GBP: 0.85, JPY: 162, ZAR: 19.5 };
+    let chartPoints = [];
+    let hoveredIndex = -1;
 
     const eurInput = document.getElementById('eur-input');
     const usdInput = document.getElementById('usd-input');
@@ -962,6 +964,7 @@
     const eurUgxDisplay = document.getElementById('eur-ugx-rate');
     const refreshBtn = document.getElementById('refresh-btn');
     const trendSubtitle = document.getElementById('trend-subtitle');
+    const trendCanvas = document.getElementById('trendChart');
 
     const currencyProfiles = {
       USD: [-0.0057, -0.0038, -0.0051, -0.0018, -0.0029, -0.0011, 0],
@@ -1005,6 +1008,7 @@
     }
 
     function handleCurrencyChange() {
+      hoveredIndex = -1;
       updateFromEur();
       drawChart();
     }
@@ -1021,12 +1025,11 @@
         trendSubtitle.textContent = `EUR/${code} intraday reference curve (${formatAxisLabel(spot, code)} ${code})`;
       }
 
-      const canvas = document.getElementById('trendChart');
-      const ctx = canvas.getContext('2d');
+      const ctx = trendCanvas.getContext('2d');
       const dpr = window.devicePixelRatio || 1;
-      const rect = canvas.getBoundingClientRect();
-      canvas.width = rect.width * dpr;
-      canvas.height = rect.height * dpr;
+      const rect = trendCanvas.getBoundingClientRect();
+      trendCanvas.width = rect.width * dpr;
+      trendCanvas.height = rect.height * dpr;
       ctx.scale(dpr, dpr);
 
       const w = rect.width, h = rect.height;
@@ -1041,9 +1044,10 @@
       const maxV = Math.max(...pts) + padding;
 
       const pL = ['UGX', 'TZS', 'JPY'].includes(code) ? 62 : 54;
-      const pR = 20, pT = 20, pB = 30;
+      const pR = 20, pT = 24, pB = 30;
       const plotW = w - pL - pR, plotH = h - pT - pB;
 
+      // Grid lines & Y-axis labels
       ctx.strokeStyle = '#334155';
       ctx.lineWidth = 1;
       ctx.font = '11px sans-serif';
@@ -1060,28 +1064,129 @@
         ctx.fillText(valText, 4, y + 4);
       }
 
+      // Compute & save coordinates for hover/tap hit-testing
+      chartPoints = pts.map((val, idx) => ({
+        x: pL + (plotW / (pts.length - 1)) * idx,
+        y: pT + ((maxV - val) / (maxV - minV)) * plotH,
+        val,
+        label: labels[idx]
+      }));
+
+      // Trendline curve
       ctx.strokeStyle = '#38bdf8';
       ctx.lineWidth = 2.5;
       ctx.beginPath();
-      pts.forEach((val, idx) => {
-        const x = pL + (plotW / (pts.length - 1)) * idx;
-        const y = pT + ((maxV - val) / (maxV - minV)) * plotH;
-        if (idx === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
+      chartPoints.forEach((pt, idx) => {
+        if (idx === 0) ctx.moveTo(pt.x, pt.y);
+        else ctx.lineTo(pt.x, pt.y);
       });
       ctx.stroke();
 
-      pts.forEach((val, idx) => {
-        const x = pL + (plotW / (pts.length - 1)) * idx;
-        const y = pT + ((maxV - val) / (maxV - minV)) * plotH;
-        ctx.fillStyle = idx === pts.length - 1 ? '#22c55e' : '#38bdf8';
+      // Active crosshair guide line if hovering/tapping
+      if (hoveredIndex >= 0 && chartPoints[hoveredIndex]) {
+        const active = chartPoints[hoveredIndex];
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+        ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.arc(x, y, 4, 0, Math.PI * 2);
+        ctx.moveTo(active.x, pT);
+        ctx.lineTo(active.x, h - pB);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Data dots & X-axis labels
+      chartPoints.forEach((pt, idx) => {
+        const isHovered = idx === hoveredIndex;
+        const isLive = idx === chartPoints.length - 1;
+
+        if (isHovered) {
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 9, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.fillStyle = isLive ? '#22c55e' : '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, isHovered ? 5.5 : 4, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = '#94a3b8';
-        ctx.fillText(labels[idx], x - 12, h - 8);
+
+        ctx.fillStyle = isHovered ? '#f8fafc' : '#94a3b8';
+        ctx.font = isHovered ? 'bold 11px sans-serif' : '11px sans-serif';
+        ctx.fillText(pt.label, pt.x - 12, h - 8);
       });
+
+      // Floating Tooltip Box
+      if (hoveredIndex >= 0 && chartPoints[hoveredIndex]) {
+        const active = chartPoints[hoveredIndex];
+        const tipText = `${active.label}: ${formatAxisLabel(active.val, code)} ${code}`;
+        ctx.font = '600 11.5px system-ui, sans-serif';
+        const textW = ctx.measureText(tipText).width;
+        const boxW = textW + 18;
+        const boxH = 26;
+
+        // Keep tooltip inside canvas edges
+        let boxX = active.x - boxW / 2;
+        if (boxX < pL) boxX = pL;
+        if (boxX + boxW > w - 6) boxX = w - boxW - 6;
+
+        let boxY = active.y - boxH - 12;
+        if (boxY < 4) boxY = active.y + 12;
+
+        // Rounded tooltip background
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.95)';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(boxX, boxY, boxW, boxH, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        // Tooltip text
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillText(tipText, boxX + 9, boxY + 17);
+      }
     }
+
+    function handlePointerMove(clientX) {
+      if (!chartPoints.length) return;
+      const rect = trendCanvas.getBoundingClientRect();
+      const pointerX = clientX - rect.left;
+
+      // Find nearest session point along X-axis
+      let nearestIdx = 0;
+      let minDist = Infinity;
+      chartPoints.forEach((pt, idx) => {
+        const dist = Math.abs(pointerX - pt.x);
+        if (dist < minDist) {
+          minDist = dist;
+          nearestIdx = idx;
+        }
+      });
+
+      const nextHover = minDist <= 42 ? nearestIdx : -1;
+      trendCanvas.style.cursor = nextHover >= 0 ? 'pointer' : 'default';
+
+      if (nextHover !== hoveredIndex) {
+        hoveredIndex = nextHover;
+        drawChart();
+      }
+    }
+
+    trendCanvas.addEventListener('mousemove', (e) => handlePointerMove(e.clientX));
+    trendCanvas.addEventListener('mouseleave', () => {
+      if (hoveredIndex !== -1) {
+        hoveredIndex = -1;
+        drawChart();
+      }
+    });
+    trendCanvas.addEventListener('touchstart', (e) => {
+      if (e.touches.length > 0) {
+        handlePointerMove(e.touches[0].clientX);
+      }
+    }, { passive: true });
 
     async function fetchRates() {
       rateDisplay.textContent = 'Updating...';
@@ -1128,6 +1233,7 @@
     refreshBtn.addEventListener('click', fetchRates);
     window.addEventListener('resize', drawChart);
     fetchRates();
+
   </script>
 </body>
 </html>
