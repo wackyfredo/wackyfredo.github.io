@@ -619,7 +619,81 @@
       padding: 0.32rem 0.68rem;
       border-radius: 6px;
     }
-  </style>
+     /* Mobile & In-App Browser Optimization */
+    @media (max-width: 768px) {
+      nav {
+        flex-direction: column;
+        gap: 0.75rem;
+        padding: 1rem 1.25rem;
+        text-align: center;
+      }
+
+      .nav-links {
+        gap: 1rem;
+        flex-wrap: wrap;
+        justify-content: center;
+        font-size: 0.88rem;
+      }
+
+      .hero-pro {
+        padding: 2.25rem 0 2rem !important;
+      }
+
+      .hero-pro .container {
+        grid-template-columns: 1fr !important;
+        gap: 1.75rem !important;
+      }
+
+      .hero-headline {
+        font-size: 1.95rem !important;
+      }
+
+      .hero-lead {
+        font-size: 0.96rem !important;
+      }
+
+      .hero-actions {
+        flex-direction: column;
+      }
+
+      .btn-primary-pro,
+      .btn-secondary-pro {
+        width: 100%;
+        justify-content: center;
+      }
+
+      .stack-card-pro {
+        padding: 1.15rem !important;
+      }
+
+      /* Stack Currency Converter & Chart Cleanly */
+      .dashboard-grid {
+        grid-template-columns: 1fr !important;
+        gap: 1.25rem !important;
+      }
+
+      .converter-box {
+        grid-template-columns: 1fr !important;
+        gap: 0.75rem !important;
+      }
+
+      .rate-display {
+        font-size: 2.1rem !important;
+      }
+
+      /* Projects & Services Single-Column Fit */
+      .projects-grid,
+      .services-grid {
+        grid-template-columns: 1fr !important;
+      }
+    }
+
+    /* Prevent horizontal overflow on small phones (360px screens) */
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+ </style>
 </head>
 <body>
 
