@@ -447,11 +447,12 @@
   <nav>
     <div class="logo">wacky<span>fredo</span></div>
     <ul class="nav-links">
-      <li><a href="#dashboard">EUR/USD Dashboard</a></li>
+      <li><a href="#dashboard">Currency Dashboard</a></li>
       <li><a href="#projects">Projects</a></li>
       <li><a href="#contact">Contact</a></li>
     </ul>
   </nav>
+
 
   <main class="container">
     <!-- Hero Section -->
@@ -483,10 +484,10 @@
       </div>
     </div>
 
-    <!-- EUR/USD Live Dashboard Section -->
+      <!-- Multi-Currency Live Dashboard Section -->
     <section id="dashboard">
-      <h2 class="section-title">EUR / USD Market Dashboard</h2>
-      <p class="section-subtitle">Live Euro to US Dollar spot exchange rate, quick converter, and session trend visualization.</p>
+      <h2 class="section-title">Multi-Currency Market Dashboard</h2>
+      <p class="section-subtitle">Live EUR, USD, and East African / major global exchange rates, interactive converter, and session trend.</p>
 
       <div class="dashboard-grid">
         <!-- Left Card: Rate & Converter -->
@@ -504,21 +505,56 @@
               <input type="number" id="eur-input" value="100" min="0" step="any" />
             </div>
             <div class="input-group">
-              <label for="usd-input">US Dollar (USD $)</label>
+              <label for="target-currency">
+                Convert To:
+                <select id="target-currency" style="background: transparent; color: var(--accent); border: 1px solid var(--border); border-radius: 4px; padding: 1px 4px; font-weight: 600; cursor: pointer;">
+                  <option value="USD" style="background: #1e293b;">USD ($)</option>
+                  <option value="UGX" style="background: #1e293b;">UGX (USh)</option>
+                  <option value="KES" style="background: #1e293b;">KES (KSh)</option>
+                  <option value="TZS" style="background: #1e293b;">TZS (TSh)</option>
+                  <option value="GBP" style="background: #1e293b;">GBP (£)</option>
+                  <option value="JPY" style="background: #1e293b;">JPY (¥)</option>
+                  <option value="ZAR" style="background: #1e293b;">ZAR (R)</option>
+                </select>
+              </label>
               <input type="number" id="usd-input" value="" min="0" step="any" />
             </div>
           </div>
-                <div style="margin-top:1rem;font-size:0.85rem;color:var(--muted);">
-            <span>1 USD = <strong id="usd-eur-rate" style="color:var(--text);">--</strong> EUR</span> |
-            <span>1 EUR = <strong id="eur-ugx-rate" style="color:var(--text);">--</strong> UGX</span>
+
+          <div style="margin-top: 0.9rem; font-size: 0.85rem; color: var(--muted);">
+            1 USD = <strong style="color: var(--text);" id="usd-eur-rate">--</strong> EUR &nbsp;|&nbsp;
+            1 EUR = <strong style="color: var(--text);" id="eur-ugx-rate">--</strong> UGX
+          </div>
+
+          <!-- Regional & Major Cross-Rate Grid -->
+          <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.55rem; margin-top: 1rem; padding-top: 0.9rem; border-top: 1px solid var(--border); font-size: 0.82rem;">
+            <div style="background: rgba(15, 23, 42, 0.55); padding: 0.5rem 0.7rem; border-radius: 6px; border: 1px solid var(--border);">
+              <span style="color: var(--muted);">USD / UGX:</span>
+              <strong style="color: var(--text); float: right;" id="usd-ugx-rate">--</strong>
+            </div>
+            <div style="background: rgba(15, 23, 42, 0.55); padding: 0.5rem 0.7rem; border-radius: 6px; border: 1px solid var(--border);">
+              <span style="color: var(--muted);">USD / KES:</span>
+              <strong style="color: var(--text); float: right;" id="usd-kes-rate">--</strong>
+            </div>
+            <div style="background: rgba(15, 23, 42, 0.55); padding: 0.5rem 0.7rem; border-radius: 6px; border: 1px solid var(--border);">
+              <span style="color: var(--muted);">USD / TZS:</span>
+              <strong style="color: var(--text); float: right;" id="usd-tzs-rate">--</strong>
+            </div>
+            <div style="background: rgba(15, 23, 42, 0.55); padding: 0.5rem 0.7rem; border-radius: 6px; border: 1px solid var(--border);">
+              <span style="color: var(--muted);">GBP / USD:</span>
+              <strong style="color: var(--text); float: right;" id="gbp-usd-rate">--</strong>
+            </div>
           </div>
         </div>
+
+        <!-- Right Card: 7-Session Reference Trend -->
         <div class="dash-card">
           <div class="pair-header">
-            <span class="pair-title">7-Session Reference Trend</span>
-            <button id="refresh-btn" class="btn btn-outline" style="padding:0.35rem 0.75rem;font-size:0.8rem;">Refresh Rate</button>
+            <span class="pair-title" style="font-size: 1.05rem;">7-Session Reference Trend</span>
+            <button id="refresh-btn" class="btn btn-outline" style="padding: 0.35rem 0.8rem; font-size: 0.8rem; cursor: pointer;">Refresh Rate</button>
           </div>
-          <canvas id="trendChart"></canvas>
+          <p style="font-size: 0.82rem; color: var(--muted); margin-bottom: 0.6rem;">EUR/USD intraday reference curve</p>
+          <canvas id="trendChart" style="width: 100%; height: 195px; display: block;"></canvas>
         </div>
       </div>
     </section>
@@ -621,28 +657,45 @@
     </div>
     <p>2026 Wakameli Kabole Fredrick (wackyfredo). Built and hosted on GitHub Pages.</p>
   </footer>
-   <script>
+    <script>
     let currentEurUsd = 1.0850;
+    let allRates = { USD: 1.0850, UGX: 4015, KES: 140, TZS: 2750, GBP: 0.85, JPY: 162, ZAR: 19.5 };
+
     const eurInput = document.getElementById('eur-input');
     const usdInput = document.getElementById('usd-input');
+    const targetCurrencySelect = document.getElementById('target-currency');
     const rateDisplay = document.getElementById('eur-usd-rate');
     const rateUpdated = document.getElementById('rate-updated');
     const usdEurDisplay = document.getElementById('usd-eur-rate');
     const eurUgxDisplay = document.getElementById('eur-ugx-rate');
     const refreshBtn = document.getElementById('refresh-btn');
 
+    function getSelectedRate() {
+      const code = targetCurrencySelect.value;
+      return allRates[code] || currentEurUsd;
+    }
+
+    function formatConverted(val, code) {
+      const zeroDecimal = ['UGX', 'TZS', 'JPY'];
+      return zeroDecimal.includes(code) ? val.toFixed(0) : val.toFixed(2);
+    }
+
     function updateFromEur() {
       const v = parseFloat(eurInput.value);
-      usdInput.value = !isNaN(v) ? (v * currentEurUsd).toFixed(2) : '';
+      const code = targetCurrencySelect.value;
+      const rate = getSelectedRate();
+      usdInput.value = !isNaN(v) ? formatConverted(v * rate, code) : '';
     }
 
     function updateFromUsd() {
       const v = parseFloat(usdInput.value);
-      eurInput.value = !isNaN(v) ? (v / currentEurUsd).toFixed(2) : '';
+      const rate = getSelectedRate();
+      eurInput.value = !isNaN(v) ? (v / rate).toFixed(2) : '';
     }
 
     eurInput.addEventListener('input', updateFromEur);
     usdInput.addEventListener('input', updateFromUsd);
+    targetCurrencySelect.addEventListener('change', updateFromEur);
 
     function drawChart(spot) {
       const canvas = document.getElementById('trendChart');
@@ -702,6 +755,7 @@
         ctx.fillText(labels[idx], x - 12, h - 8);
       });
     }
+
     async function fetchRates() {
       rateDisplay.textContent = 'Updating...';
       try {
@@ -712,12 +766,25 @@
         const rates = data.conversion_rates || data.rates;
 
         if (rates && rates.USD) {
+          allRates = rates;
           currentEurUsd = rates.USD;
           rateDisplay.textContent = currentEurUsd.toFixed(4);
           usdEurDisplay.textContent = (1 / currentEurUsd).toFixed(4);
+
           if (rates.UGX) {
             eurUgxDisplay.textContent = Math.round(rates.UGX).toLocaleString();
+            document.getElementById('usd-ugx-rate').textContent = Math.round(rates.UGX / currentEurUsd).toLocaleString();
           }
+          if (rates.KES) {
+            document.getElementById('usd-kes-rate').textContent = (rates.KES / currentEurUsd).toFixed(2);
+          }
+          if (rates.TZS) {
+            document.getElementById('usd-tzs-rate').textContent = Math.round(rates.TZS / currentEurUsd).toLocaleString();
+          }
+          if (rates.GBP) {
+            document.getElementById('gbp-usd-rate').textContent = (currentEurUsd / rates.GBP).toFixed(4);
+          }
+
           const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
           rateUpdated.textContent = 'Source: ExchangeRate-API | Synced at ' + t;
           updateFromEur();
@@ -731,12 +798,11 @@
       }
     }
 
-   
-
     refreshBtn.addEventListener('click', fetchRates);
     window.addEventListener('resize', () => drawChart(currentEurUsd));
     fetchRates();
   </script>
+
 
 </body>
 </html>
