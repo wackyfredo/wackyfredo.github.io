@@ -1,0 +1,29 @@
+name: Update Exchange Rates
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch-rates:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Fetch EUR rates from ExchangeRate-API
+        env:
+          API_KEY: ${{ secrets.EXCHANGE_API_KEY }}
+        run: |
+          curl -s "https://exchangerate-api.com{API_KEY}/latest/EUR" -o rates.json
+
+      - name: Commit and push updated rates.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@https://github.com"
+          git add rates.json
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Update exchange rates" && git push)
